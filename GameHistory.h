@@ -18,6 +18,14 @@ public:
         return entries.size();
     }
 
+    const std::vector<T>& getEntries() const {
+        return entries;
+    }
+
+    void clear() {
+        entries.clear();
+    }
+
     void printAll() const {
         std::cout << "\n=== ISTORICUL MECIULUI (" << entries.size() << " mutari) ===\n";
         for (size_t i = 0; i < entries.size(); ++i) {

@@ -33,6 +33,18 @@ public:
 
     std::string getName() const { return name; }
     int getBoardSize() const { return ownBoard.getSize(); }
+    char getOwnCell(int x, int y) const { return ownBoard.getCell(x, y); }
+    char getRadarCell(int x, int y) const { return radarBoard.getCell(x, y); }
+
+    void reset() {
+        for (Aircraft* plane : fleet) {
+            delete plane;
+        }
+        fleet.clear();
+        int sz = ownBoard.getSize();
+        ownBoard = Board(sz);
+        radarBoard = Board(sz);
+    }
 
     void addAircraft(Aircraft* aircraft) {
         try {
@@ -44,8 +56,8 @@ public:
         }
     }
 
-    // Plaseaza automat o flota standard (2 Bombardiere + 1 Avion de vanatoare)
     void autoPlaceFleet() {
+        reset();
         std::random_device rd;
         std::mt19937 gen(rd());
         std::uniform_int_distribution<> posDist(0, ownBoard.getSize() - 1);
@@ -69,17 +81,15 @@ public:
                     addAircraft(AircraftFactory::createAircraft(type, x, y, d));
                     placed = true;
                 } catch (const GameException&) {
-                    // Pozitie invalida (iese din tabla sau se suprapune), reincercam
                 }
             }
         }
     }
 
-    // Foloseste dynamic_cast pentru a inspecta tipurile concrete din vectorul polimorfic
-    void printFleetStatus() const {
-        int bombers = 0;
-        int fighters = 0;
-
+    // Foloseste dynamic_cast pentru a numara tipurile concrete de avioane active
+    void getFleetCounts(int& bombers, int& fighters) const {
+        bombers = 0;
+        fighters = 0;
         for (const Aircraft* plane : fleet) {
             if (!plane->getIsDestroyed()) {
                 if (dynamic_cast<const BomberPlane*>(plane) != nullptr) {
@@ -89,10 +99,6 @@ public:
                 }
             }
         }
-
-        std::cout << "[" << name << "] Flota activa: "
-                  << bombers << " Bombardier(e), "
-                  << fighters << " Avion/Avioane de vanatoare.\n";
     }
 
     bool receiveShot(int x, int y) {
@@ -104,7 +110,6 @@ public:
 
         if (currentCell == '.') {
             ownBoard.setCell(x, y, 'O');
-            std::cout << "[RATARE] Lovitura la (" << char('A' + x) << y << ") a cazut in gol.\n";
             return false;
         }
 
@@ -125,7 +130,6 @@ public:
     }
 
     bool attack(Player& opponent, int x, int y) {
-        std::cout << "\n>>> " << name << " trage la (" << char('A' + x) << y << ")...\n";
         bool isHit = opponent.receiveShot(x, y);
         radarBoard.setCell(x, y, isHit ? 'X' : 'O');
         return isHit;
@@ -138,30 +142,6 @@ public:
             }
         }
         return true;
-    }
-
-    void displayBoards() const {
-        int size = ownBoard.getSize();
-        std::cout << "\n=== " << name << " ===\n";
-        std::cout << "      TABLA TA (Flota)                 RADAR ADVERSAR\n";
-        std::cout << "   ";
-        for (int j = 0; j < size; ++j) std::cout << j << " ";
-        std::cout << "             ";
-        for (int j = 0; j < size; ++j) std::cout << j << " ";
-        std::cout << "\n";
-
-        for (int i = 0; i < size; ++i) {
-            char rowLabel = 'A' + i;
-            std::cout << " " << rowLabel << " ";
-            for (int j = 0; j < size; ++j) {
-                std::cout << ownBoard.getCell(i, j) << " ";
-            }
-            std::cout << "          " << rowLabel << " ";
-            for (int j = 0; j < size; ++j) {
-                std::cout << radarBoard.getCell(i, j) << " ";
-            }
-            std::cout << "\n";
-        }
     }
 };
 
